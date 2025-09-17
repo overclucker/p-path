@@ -44,6 +44,8 @@
 
 (require 'cl-lib)
 
+;;;###autoload;
+
 (cl-defun p-join-and-shrink (parts &optional (separator "/"))
   "Helper function to join a list of path PARTS, removing empty components."
   (let* ((has-leading-slash (and (> (length parts) 0)
@@ -92,6 +94,22 @@
                          ((symbolp component) (symbol-name component))
                          (t component)))))
     `(p-join-and-shrink (list ,@prepared-parts) ,separator)))
+
+(cl-defun p-add-to-env-path (new-path &key (before t) (after nil))
+  "Adds `PATH' to PATH environment and updates exec-path.
+Accepts keywords `:before' and `:after' with values `t' or `nil'."
+  (let* ((path (split-string
+		(getenv "PATH") ";"))
+	 
+	 (path (if (or (not before)
+		       after)
+		   (nreverse (cons new-path (nreverse path)))
+		 (cons new-path path)))
+	 
+	 (path (seq-uniq path)))
+    
+    (setq exec-path path)
+    (setenv "PATH" (mapconcat #'identity path ";"))))
 
 (provide 'p-path)
 
